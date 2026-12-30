@@ -1,18 +1,21 @@
-// @vitest-environment jsdom
 import { afterEach, expect, test, vi } from 'vitest';
-import '../dist/index.js';
+import '../src/index.ts';
 
 const proof = 'a'.repeat(64);
 const options = { endpoint: '/check', trigger: 'manual', name: 'verification' };
 
-/** Clear globals and the form after each example. */
+/**
+ * Clear globals and the form after each example.
+ * @returns {void}
+ */
 afterEach(() => {
     document.body.replaceChildren();
     vi.unstubAllGlobals();
 });
 
-/** Simulate a challenge and a successful server response.
- * @returns Form containing the widget.
+/**
+ * Simulate a challenge and a successful server response.
+ * @returns {HTMLFormElement} Form containing the widget.
  */
 function fixture() {
     vi.stubGlobal(
@@ -29,23 +32,32 @@ function fixture() {
     return form;
 }
 
-/** Check reconnects and option changes without duplicate listeners. */
+/**
+ * Check reconnects and option changes without duplicate listeners.
+ * @returns {Promise<void>}
+ */
 test('emits a proof and cleans up on disconnection', async () => {
     const form = fixture();
-    const element = document.createElement('voidx-lit');
+    const element = document.createElement('voidx-captcha');
     element.options = options;
+
     const ready = vi.fn();
+
     element.addEventListener('void-ready', ready);
     form.append(element);
+
     expect(await element.execute()).toBe(proof);
     expect(ready.mock.calls[0][0].detail.proof).toBe(proof);
     expect(new FormData(form).get('verification')).toBe(proof);
+
     element.setAttribute('action', 'signup');
     await element.updateComplete;
+
     expect(new FormData(form).get('verification')).toBe('');
     element.remove();
     expect(element.client).toBeUndefined();
     form.append(element);
+    
     await element.updateComplete;
     expect(element.querySelectorAll('.void-widget')).toHaveLength(1);
     element.remove();

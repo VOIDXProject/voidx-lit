@@ -1,15 +1,15 @@
 @voidx.at/lit - The Lit adapter
 ===============================
 
-VOIDX is a free, open-source CAPTCHA system for protecting forms against automated
-submissions. You host the widget and the verification endpoint yourself. Your server can choose
-between proof of work and interactive challenges for each form.
+VOIDX is a free, open-source CAPTCHA system for protecting forms against automated submissions. You 
+host the widget and the verification endpoint yourself. Your server can choose between proof of work 
+and interactive challenges for each form.
 
-This package registers the `<voidx-lit>` element. It renders in the light DOM so that the browser
-submits its hidden fields with the surrounding form.
+The Lit adapter registers `<voidx-captcha>` and renders its fields in the light DOM so the browser 
+submits them with the surrounding form.
 
 - Read more at [voidx.at](https://voidx.at)
-- Check out our [demo](https://voidx.at/playground)
+- Check out our [playground](https://voidx.at/playground)
 
 ## Libraries
 
@@ -29,7 +29,7 @@ VOIDX project.
 
 ### Backend
 
-- TypeScript: [@voidx.at/server](https://github.com/VOIDXProject/voidx-server)
+- Node/Deno: [@voidx.at/server](https://github.com/VOIDXProject/voidx-server)
     - Adonis: [@voidx.at/adonis](https://github.com/VOIDXProject/voidx-adonis)
 - PHP: [voidx.at/server](https://github.com/VOIDXProject/voidx-php)
     - Laravel: [voidx.at/laravel](https://github.com/VOIDXProject/voidx-laravel)
@@ -43,27 +43,23 @@ VOIDX project.
 
 ## Requirements
 
-- **Usage** — Lit 3, `@voidx.at/client` 0.1.x, HTTPS or localhost and a same-origin verification endpoint.
-- **Development** — Node.js 22.12 or later and npm. Check out the client alongside this package as `../client`.
+Use a browser with Web Workers and Web Crypto over HTTPS or localhost. Serve the VOIDX
+endpoint from the same origin as your form.
+
+- **Usage** — Lit 3 and `@voidx.at/client` 0.1.x as a peer dependency.
+- **Development** — Node.js 24+ and npm.
 
 ## Installation
 
-Build the client first, then the adapter. Run these commands from the adapter directory.
+Install the adapter and the VOIDX client in your Lit application.
 
 ```sh
-npm --prefix ../client ci
-npm --prefix ../client run build
-npm ci
-npm run build
-```
-
-In your application, install the two local packages and the required framework peers.
-
-```sh
-npm install /path/to/voidx/_frontend/client /path/to/voidx/_frontend/lit lit
+npm install @voidx.at/client @voidx.at/lit
 ```
 
 ## Usage
+
+The adapter imports `@voidx.at/client` for you. Place the widget inside your form.
 
 ```ts
 import { html, render } from 'lit';
@@ -73,43 +69,51 @@ import '@voidx.at/lit/style.css';
 const options = { endpoint: '/void/challenge', action: 'contact' };
 render(html`
     <form action="/contact" method="post">
-        <voidx-lit .options=${options} trigger="click" appearance="checkbox"></voidx-lit>
+        <voidx-captcha .options=${options} trigger="click" appearance="checkbox"></voidx-captcha>
         <button type="submit">Send</button>
     </form>
 `, document.body);
 ```
 
-Use the `.options` property for headers, callbacks and worker limits. Assign a new object when
-the settings change. Individual attributes such as `endpoint` and `trigger` take precedence.
-Listen for `void-ready` to read `event.detail.proof` or `void-statechange` for state changes.
-The element exposes the controls described below.
+For a custom tag, import `register` from `@voidx.at/lit/register` instead of the main entry
+point and call `register('custom-name')`.
 
-### Form integration
+Before processing the form, verify the `void` token and `void_website` honeypot on the server
+for the `contact` action.
 
-The server must check the `void` token and `void_website` honeypot for the expected action.
-A ready token still requires server verification. With `trigger="manual"`, await `execute()`
-before submitting. Call `reset()` to start again or `markVerified()` after server acceptance.
+### Browser without a bundler
 
-Choose `widget`, `compact`, `checkbox`, `inline` or `invisible` for the appearance.
-Use `locale` for English or German and `theme` for automatic, light or dark mode.
+Copy `voidx-lit.js` and `style.css` from the package’s `dist/` directory to `/assets/`.
+The browser module includes the client. Serve the 
+[Lit core bundle](https://lit.dev/docs/getting-started/#use-bundles) at the URL below.
 
-### Optional Rust module
-
-Serve the client's `dist/voidx.wasm` and `dist/NOTICE.md` on your origin. Enable Argon2id on
-the server and explicitly opt in on the client using the following settings.
-
-`element.options = { ...element.options, wasm: true, wasmUrl: '/assets/voidx.wasm' }`
+```html
+<!DOCTYPE html>
+<html>
+<head>
+    <link rel="stylesheet" href="/assets/style.css" />
+    <script type="importmap">
+        { "imports": { "lit": "/assets/lit-core.min.js" } }
+    </script>
+    <script type="module" src="/assets/voidx-lit.js"></script>
+</head>
+<body>
+    <voidx-captcha endpoint="/void/challenge" action="contact" trigger="click"></voidx-captcha>
+</body>
+</html>
+```
 
 ## Documentation
 
-See the [VOIDX documentation](https://voidx.at/docs) for configuration and server verification.
+The client includes an optional Rust module for Argon2id via WebAssembly. See the
+[VOIDX documentation](https://voidx.at/docs) for setup, widget options and events.
 
 ## Testing
 
-Run these commands after installing the dependencies and building the client.
-The Vitest suite exercises the built adapter in a simulated browser environment.
+Run the type checks and Vitest suite from the package directory.
 
 ```sh
+npm ci
 npm run typecheck
 npm test
 ```
@@ -118,8 +122,7 @@ npm test
 
 VOIDX and all official packages are completely free to use and will never be paid software.
 
-Published under the [MIT License](./LICENSE.md).
-
+Published under the [MIT License](./LICENSE.md).  \
 Copyright © 2021 - 2026 Sam <sam@rat.md> (https://rat.md)
 
 _rat.md is an OpenSource initiative by pytesNET._
